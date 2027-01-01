@@ -2,15 +2,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My 2027">
 <link rel="apple-touch-icon" href="icon.png"><title>My 2027</title><style>
-:root{color-scheme:light dark}*{box-sizing:border-box}
-body{font:16px -apple-system,sans-serif;margin:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 40px;max-width:560px;margin:auto}
-nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1}
-input,textarea,select,button{font:inherit;padding:10px;border:1px solid #8886;border-radius:10px;background:transparent;color:inherit}
-input:not([type=checkbox]),textarea{width:100%;margin:4px 0 10px;-webkit-appearance:none;min-height:44px}
-input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin-right:10px}
-label.c{display:block;padding:8px 0}.on,.save{background:#2563eb;color:#fff;border-color:#2563eb}.save{width:100%}
-li{margin:6px 0}li button{padding:2px 8px;margin-left:6px}section[hidden]{display:none}small{opacity:.7}h3{margin:18px 0 6px}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--line:#0000001a;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--line:#ffffff26;--acc:#3b82f6}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font:16px -apple-system,sans-serif;background:var(--bg);max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+h1{margin:0 0 12px;font-size:32px}h3{margin:22px 4px 8px}
+.stats{display:flex;gap:10px;margin-bottom:12px}.stats div{flex:1;background:var(--card);border-radius:16px;padding:12px;font-size:13px}.stats b{display:block;font-size:28px;color:var(--acc)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:1}
+nav button{flex:1;border:0;background:none;color:#8e8e93;font:600 13px -apple-system,sans-serif;padding:12px 0;border-radius:12px}nav .on{color:var(--acc);background:#3b82f61f}
+form,#data{background:var(--card);border-radius:16px;padding:16px;margin-top:8px}
+input,textarea,button{font:inherit;color:inherit}
+input:not([type=checkbox]),textarea{display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);-webkit-appearance:none}
+label{font-weight:600}label.c{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;font-weight:400}
+label.c:has(:checked){border-color:#16a34a;background:#16a34a22}
+input[type=checkbox]{width:22px;height:22px;accent-color:#16a34a}
+.save{width:100%;padding:14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:600}
+ul{list-style:none;padding:0;margin:0}li{position:relative;background:var(--card);border-radius:14px;padding:12px 48px 12px 14px;margin-bottom:8px}
+li b{display:block;font-size:13px;color:#8e8e93}li button{position:absolute;right:8px;top:12px;border:0;background:none;color:#8e8e93;padding:8px}
+section[hidden]{display:none}small{display:block;color:#8e8e93;margin-bottom:10px;font-weight:400}
+.cards{display:flex;gap:8px;margin-top:8px}.cards div{flex:1;background:var(--card);border-radius:14px;padding:10px;font-size:12px;color:#8e8e93}.cards b{display:block;font-size:20px;color:var(--acc)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}.chips button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px}
+.step{display:flex;gap:8px;margin:6px 0 14px}.step input{margin:0!important;text-align:center;font-size:22px;font-weight:600}.step button{flex:none;width:56px;border:0;border-radius:12px;background:#3b82f626;color:var(--acc);font-size:24px}
 </style></head><body>
+<h1>My 2027</h1><div class="stats"><div><b id="streak">0</b>day streak</div><div><b id="wk">0/7</b>workout days this week</div></div>
 <nav><button data-t="day">Day</button><button data-t="gym">Gym</button><button data-t="run">Run</button><button data-t="week">Week</button><button data-t="data">Backup</button></nav>
 <label>Date<input type="date" id="date"></label>
 <section id="day"><form>
@@ -18,13 +32,13 @@ li{margin:6px 0}li button{padding:2px 8px;margin-left:6px}section[hidden]{displa
 <div id="habits"></div>
 <label>Tomorrow's one priority<input name="priority"></label>
 <button class="save">Save day</button></form></section>
-<section id="gym"><form><label>Exercise<input name="ex" list="exl" required autocomplete="off"></label><datalist id="exl"></datalist>
+<section id="gym"><div class="cards" id="gymc"></div><form><div class="chips" id="chips"></div><label>Exercise<input name="ex" list="exl" required autocomplete="off"></label><datalist id="exl"></datalist>
 <small id="best"></small>
 <label>Sets<input name="sets" inputmode="numeric" required></label><label>Reps<input name="reps" inputmode="numeric" required></label>
 <label>Weight (kg)<input name="kg" type="number" step="any" min="0" required></label><button class="save">Add exercise</button></form></section>
-<section id="run"><form><label>Distance (km)<input name="km" type="number" step="any" min="0.01" required></label>
-<label>Time (minutes)<input name="min" type="number" step="any" min="0.01" required></label><button class="save">Add run</button></form></section>
-<section id="week"><form><label>Weight (kg)<input name="kg" type="number" step="any"></label>
+<section id="run"><div class="cards" id="runc"></div><form><label>Distance (km)<input name="km" type="number" step="any" min="0.01" required></label>
+<label>Time (minutes)<input name="min" type="number" step="any" min="0.01" required></label><small id="pace"></small><button class="save">Add run</button></form></section>
+<section id="week"><div class="cards" id="weekc"></div><form><label>Weight (kg)<input name="kg" type="number" step="any"></label>
 <label>Waist (cm)<input name="waist" type="number" step="any"></label><button class="save">Save check-in</button></form></section>
 <section id="data"><p><small>Your entries are stored only on this phone. Export a backup every week.</small></p>
 <button class="save" id="exp">Export backup</button><p><label>Restore from backup<input type="file" id="imp" accept=".json"></label></p></section>
@@ -46,7 +60,28 @@ function fill(){const f=$("#day form");f.reset();const r=db.day.find(x=>x.date==
 if(r)for(const e of f.elements){if(e.type=="checkbox")e.checked=!!r[e.name];else if(e.name)e.value=r[e.name]||""}}
 function best(){const n=$("[name=ex]").value.trim().toLowerCase(),w=db.gym.filter(r=>r.ex.toLowerCase()==n).map(r=>+r.kg);
 $("#best").textContent=w.length?`Best so far: ${Math.max(...w)} kg`:""}
-function show(){document.querySelectorAll("section").forEach(s=>s.hidden=s.id!=tab);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function stats(){const days=new Set(db.day.map(r=>r.date)),d=new Date();let n=0;
+if(!days.has(iso(d)))d.setDate(d.getDate()-1);while(days.has(iso(d))){n++;d.setDate(d.getDate()-1)}$("#streak").textContent=n;
+const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const from=iso(m),to=today();
+const w=new Set([...db.gym,...db.run,...db.day.filter(r=>r.h6)].map(r=>r.date).filter(x=>x>=from&&x<=to));$("#wk").textContent=w.size+"/7"}
+function step(name,by){const i=$(`#gym [name=${name}]`),w=document.createElement("div");w.className="step";i.before(w);
+const mk=(t,d)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{i.value=Math.max(0,(+i.value||0)+d)};return b};w.append(mk("−",-by),i,mk("+",by))}
+step("sets",1);step("reps",1);step("kg",2.5);
+$("#chips").onclick=e=>{if(e.target.type!="button")return;const n=e.target.textContent;$("[name=ex]").value=n;
+const l=db.gym.filter(r=>r.ex==n).sort((a,b)=>a.date.localeCompare(b.date)).pop();for(const k of["sets","reps","kg"])$(`#gym [name=${k}]`).value=l[k];best()};
+$("#run form").oninput=()=>{const k=+$("#run [name=km]").value,m=+$("#run [name=min]").value;$("#pace").textContent=k&&m?`Pace: ${(m/k).toFixed(2)} min/km`:""};
+const card=(v,l)=>`<div><b>${v}</b>${l}</div>`;
+function cards(){const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const from=iso(m),g=db.gym.filter(r=>r.date>=from),u=db.run.filter(r=>r.date>=from);
+$("#gymc").innerHTML=card(new Set(g.map(r=>r.date)).size,"gym days this week")+card(g.reduce((a,r)=>a+r.sets*r.reps*r.kg,0).toLocaleString("en-IN")+" kg","volume this week");
+const p=db.run.map(r=>r.min/r.km);
+$("#runc").innerHTML=card(+u.reduce((a,r)=>a+ +r.km,0).toFixed(1)+" km","this week")+card(p.length?Math.min(...p).toFixed(2):"-","best pace, min/km");
+const w=[...db.week].sort((a,b)=>a.date.localeCompare(b.date));
+const diff=(k,unit)=>{const v=w.filter(r=>r[k]),n=v.length;if(!n)return card("-",k=="kg"?"body weight":"waist");const d=n>1?v[n-1][k]-v[n-2][k]:0;
+return card(v[n-1][k]+" "+unit,(k=="kg"?"weight":"waist")+(n>1?`, ${d>0?"+":""}${d.toFixed(1)} since last`:""))};
+$("#weekc").innerHTML=diff("kg","kg")+diff("waist","cm");
+$("#chips").innerHTML=[...new Set(db.gym.map(r=>r.ex).reverse())].slice(0,8).map(x=>`<button type="button">${esc(x)}</button>`).join("")}
+function show(){stats();cards();$(".stats").style.display=tab=="day"?"flex":"none";document.querySelectorAll("section").forEach(s=>s.hidden=s.id!=tab);
 document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.t==tab?"on":"");
 $("#exl").innerHTML=[...new Set(db.gym.map(r=>r.ex))].map(x=>`<option value="${esc(x)}">`).join("");
 $("#list").innerHTML=tab=="data"?"":db[tab].map((r,i)=>[r,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]).slice(0,30)
