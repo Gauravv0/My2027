@@ -12,7 +12,7 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);b
 nav button{flex:1;border:0;background:none;color:#8e8e93;font:600 13px -apple-system,sans-serif;padding:12px 0;border-radius:12px}nav .on{color:var(--acc);background:#3b82f61f}
 form,#data{background:var(--card);border-radius:16px;padding:16px;margin-top:8px}
 input,textarea,button{font:inherit;color:inherit}
-input:not([type=checkbox]),textarea{display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);-webkit-appearance:none}
+input:not([type=checkbox]),textarea,select{display:block;width:100%;min-height:46px;margin:6px 0 14px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);-webkit-appearance:none}
 label{font-weight:600}label.c{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;font-weight:400}
 label.c:has(:checked){border-color:#16a34a;background:#16a34a22}
 input[type=checkbox]{width:22px;height:22px;accent-color:#16a34a}
@@ -32,7 +32,7 @@ section[hidden]{display:none}small{display:block;color:#8e8e93;margin-bottom:10p
 <div id="habits"></div>
 <label>Tomorrow's one priority<input name="priority"></label>
 <button class="save">Save day</button></form></section>
-<section id="gym"><div class="cards" id="gymc"></div><form><div class="chips" id="chips"></div><label>Exercise<input name="ex" list="exl" required autocomplete="off"></label><datalist id="exl"></datalist>
+<section id="gym"><div class="cards" id="gymc"></div><form><label>Workout<select id="grp" name="group"><option>Chest + Triceps</option><option>Back + Biceps</option><option>Legs</option><option>Shoulders</option><option>Other</option></select></label><div id="lastw"></div><div class="chips" id="chips"></div><label>Exercise<input name="ex" list="exl" required autocomplete="off"></label><datalist id="exl"></datalist>
 <small id="best"></small>
 <label>Sets<input name="sets" inputmode="numeric" required></label><label>Reps<input name="reps" inputmode="numeric" required></label>
 <label>Weight (kg)<input name="kg" type="number" step="any" min="0" required></label><button class="save">Add exercise</button></form></section>
@@ -71,27 +71,35 @@ step("sets",1);step("reps",1);step("kg",2.5);
 $("#chips").onclick=e=>{if(e.target.type!="button")return;const n=e.target.textContent;$("[name=ex]").value=n;
 const l=db.gym.filter(r=>r.ex==n).sort((a,b)=>a.date.localeCompare(b.date)).pop();for(const k of["sets","reps","kg"])$(`#gym [name=${k}]`).value=l[k];best()};
 $("#run form").oninput=()=>{const k=+$("#run [name=km]").value,m=+$("#run [name=min]").value;$("#pace").textContent=k&&m?`Pace: ${(m/k).toFixed(2)} min/km`:""};
+let grp="Chest + Triceps";
+$("#grp").onchange=e=>{grp=e.target.value;show()};
+const line=r=>`${r.sets} × ${r.reps} @ ${r.kg} kg`;
+function change(r,i){const p=db.gym.map((x,j)=>[x,j]).filter(([x,j])=>x.ex.toLowerCase()==r.ex.toLowerCase()&&(x.date<r.date||(x.date==r.date&&j<i))).sort((a,b)=>a[0].date.localeCompare(b[0].date)||a[1]-b[1]).pop();
+if(!p)return "";const k=+(r.kg-p[0].kg).toFixed(2),n=r.reps-p[0].reps,t=[];if(k)t.push(`${k>0?"▲":"▼"} ${Math.abs(k)} kg`);if(n)t.push(`${n>0?"▲":"▼"} ${Math.abs(n)} reps`);return ` (${t.join(", ")||"same as before"})`}
+function lastWorkout(){const d=$("#date").value,o=db.gym.filter(r=>(r.group||"Other")==grp&&r.date<d),last=o.map(r=>r.date).sort().pop();
+$("#lastw").innerHTML=last?`<small>Last ${esc(grp)}: ${esc(last)}<br>${o.filter(r=>r.date==last).map(r=>esc(r.ex+": "+line(r))).join("<br>")}</small>`:""}
 const card=(v,l)=>`<div><b>${v}</b>${l}</div>`;
-function cards(){const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const from=iso(m),g=db.gym.filter(r=>r.date>=from),u=db.run.filter(r=>r.date>=from);
-$("#gymc").innerHTML=card(new Set(g.map(r=>r.date)).size,"gym days this week")+card(g.reduce((a,r)=>a+r.sets*r.reps*r.kg,0).toLocaleString("en-IN")+" kg","volume this week");
+function cards(){$("#grp").value=grp;lastWorkout();const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const from=iso(m),g=db.gym.filter(r=>r.date>=from),u=db.run.filter(r=>r.date>=from);
+const pm=new Date(m);pm.setDate(pm.getDate()-7);const pg=db.gym.filter(r=>r.date>=iso(pm)&&r.date<from),vol=a=>a.reduce((t,r)=>t+r.sets*r.reps*r.kg,0),days=a=>new Set(a.map(r=>r.date)).size;
+$("#gymc").innerHTML=card(days(g),`gym days (last week ${days(pg)})`)+card(vol(g).toLocaleString("en-IN")+" kg",`volume (last week ${vol(pg).toLocaleString("en-IN")})`);
 const p=db.run.map(r=>r.min/r.km);
 $("#runc").innerHTML=card(+u.reduce((a,r)=>a+ +r.km,0).toFixed(1)+" km","this week")+card(p.length?Math.min(...p).toFixed(2):"-","best pace, min/km");
 const w=[...db.week].sort((a,b)=>a.date.localeCompare(b.date));
 const diff=(k,unit)=>{const v=w.filter(r=>r[k]),n=v.length;if(!n)return card("-",k=="kg"?"body weight":"waist");const d=n>1?v[n-1][k]-v[n-2][k]:0;
 return card(v[n-1][k]+" "+unit,(k=="kg"?"weight":"waist")+(n>1?`, ${d>0?"+":""}${d.toFixed(1)} since last`:""))};
 $("#weekc").innerHTML=diff("kg","kg")+diff("waist","cm");
-$("#chips").innerHTML=[...new Set(db.gym.map(r=>r.ex).reverse())].slice(0,8).map(x=>`<button type="button">${esc(x)}</button>`).join("")}
+$("#chips").innerHTML=[...new Set(db.gym.filter(r=>(r.group||"Other")==grp).map(r=>r.ex).reverse())].map(x=>`<button type="button">${esc(x)}</button>`).join("")}
 function show(){stats();cards();$(".stats").style.display=tab=="day"?"flex":"none";document.querySelectorAll("section").forEach(s=>s.hidden=s.id!=tab);
 document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.t==tab?"on":"");
 $("#exl").innerHTML=[...new Set(db.gym.map(r=>r.ex))].map(x=>`<option value="${esc(x)}">`).join("");
 $("#list").innerHTML=tab=="data"?"":db[tab].map((r,i)=>[r,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]).slice(0,30)
-.map(([r,i])=>`<li><b>${esc(r.date)}</b> ${esc(text[tab](r))}<button data-d="${i}">✕</button></li>`).join("");best()}
+.map(([r,i])=>`<li><b>${esc(r.date)}</b> ${esc(text[tab](r)+(tab=="gym"?change(r,i):""))}<button data-d="${i}">✕</button></li>`).join("");best()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
 document.querySelectorAll("form").forEach(f=>f.onsubmit=e=>{e.preventDefault();const t=f.parentElement.id,r={date:$("#date").value||today()};
 for(const el of f.elements)if(el.name)r[el.name]=el.type=="checkbox"?el.checked:el.value.trim();
 if(t=="day"||t=="week")db[t]=db[t].filter(x=>x.date!=r.date);db[t].push(r);save();if(t!="day")f.reset();show()});
 $("#list").onclick=e=>{const i=e.target.dataset.d;if(i!==undefined&&confirm("Delete this entry?")){db[tab].splice(+i,1);save();fill();show()}};
-$("#date").onchange=fill;$("[name=ex]").oninput=best;
+$("#date").onchange=()=>{fill();show()};$("[name=ex]").oninput=best;
 $("#exp").onclick=async()=>{const file=new File([JSON.stringify(db)],`my2027-${today()}.json`,{type:"application/json"});
 if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});
 const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
